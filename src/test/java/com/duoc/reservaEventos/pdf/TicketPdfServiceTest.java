@@ -27,7 +27,7 @@ public class TicketPdfServiceTest {
     @Test 
     void generarPdfDeReservaExistente() throws IOException{
 
-        Reserva reserva = reservaRepository.findById(1L)
+        Reserva reserva = reservaRepository.findById(21L)
                 .orElseThrow(() -> new IllegalStateException("Reserva no encontrada"));
 
         byte[] pdf = ticketPdfService.generarPdf(reserva);
