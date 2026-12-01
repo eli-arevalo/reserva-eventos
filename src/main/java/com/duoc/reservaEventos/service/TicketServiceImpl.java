@@ -14,15 +14,30 @@ import com.duoc.reservaEventos.repository.ReservaRepository;
 import java.util.List;
 import java.util.Optional;
 
+import com.duoc.reservaEventos.pdf.TicketPdfService;
+
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipOutputStream;
+
+import org.springframework.transaction.annotation.Transactional;
+
 @Service 
 public class TicketServiceImpl implements TicketService{
 
     private final ReservaRepository reservaRepository;
     private final TicketRepository ticketRepository;
+    private final TicketPdfService ticketPdfService;
 
-    public TicketServiceImpl(TicketRepository ticketRepository, ReservaRepository reservaRepository){
+    public TicketServiceImpl(
+            TicketRepository ticketRepository,
+            ReservaRepository reservaRepository,
+            TicketPdfService ticketPdfService) {
+
         this.ticketRepository = ticketRepository;
         this.reservaRepository = reservaRepository;
+        this.ticketPdfService = ticketPdfService;
     }
 
     @Override//generamos y guardamos el ticket
@@ -84,4 +99,58 @@ public class TicketServiceImpl implements TicketService{
 
         ticketRepository.delete(ticket);
     }
+
+    @Override
+    @Transactional(readOnly = true)
+    public byte[] descargarTicketsPorUsuario(Long idUsuario) throws IOException {
+
+        List<Ticket> tickets =
+            ticketRepository.findByReserva_Usuario_IdUsuario(idUsuario);
+
+        return generarZipTickets(tickets);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public byte[] descargarTicketsPorEvento(Long idEvento) throws IOException {
+
+        List<Ticket> tickets =
+            ticketRepository.findByReserva_Evento_IdEvento(idEvento);
+
+        return generarZipTickets(tickets);
+    }
+
+    //metodo auxiliar para reunir los pdf en un archivo zip
+    private byte[] generarZipTickets(List<Ticket> tickets) throws IOException {
+
+        if (tickets.isEmpty()) {
+            throw new ResponseStatusException(
+                HttpStatus.NOT_FOUND,
+                "No se encontraron tickets"
+            );
+        }
+
+        ByteArrayOutputStream salida = new ByteArrayOutputStream();
+
+        try (ZipOutputStream zip = new ZipOutputStream(salida)) {
+
+            for (Ticket ticket : tickets) {
+
+                //generamos el pdf usando la reserva asociada
+                byte[] pdf = ticketPdfService.generarPdf(ticket.getReserva());
+
+                //agregamos cada pdf al zip
+                ZipEntry archivo = new ZipEntry(
+                    "ticket-" + ticket.getIdTicket() + ".pdf"
+                );
+
+                zip.putNextEntry(archivo);
+                zip.write(pdf);
+                zip.closeEntry();
+            }
+        }
+
+        return salida.toByteArray();
+    }
+
 }

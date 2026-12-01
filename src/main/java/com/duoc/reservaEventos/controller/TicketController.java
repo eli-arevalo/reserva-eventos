@@ -5,6 +5,9 @@ import com.duoc.reservaEventos.dto.TicketRegistroDTO;
 import com.duoc.reservaEventos.dto.TicketRespuestaDTO;
 import com.duoc.reservaEventos.service.TicketService;
 
+import java.io.IOException;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -52,7 +55,7 @@ public class TicketController {
             return ResponseEntity.notFound().build();
         }
     }
-    
+
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> eliminarTicket(@PathVariable Long id) {
 
@@ -60,4 +63,34 @@ public class TicketController {
 
         return ResponseEntity.noContent().build();
     }
-}
+
+    @GetMapping("/usuario/{idUsuario}/descargar")
+    public ResponseEntity<byte[]> descargarTicketsPorUsuario(
+            @PathVariable Long idUsuario) throws IOException {
+
+        byte[] zip = ticketService.descargarTicketsPorUsuario(idUsuario);
+
+        return ResponseEntity.ok()
+            .contentType(MediaType.parseMediaType("application/zip"))
+            .header(
+                HttpHeaders.CONTENT_DISPOSITION,
+                "attachment; filename=\"tickets-usuario-" + idUsuario + ".zip\""
+            )
+            .body(zip);
+    }
+
+    @GetMapping("/evento/{idEvento}/descargar")
+    public ResponseEntity<byte[]> descargarTicketsPorEvento(
+            @PathVariable Long idEvento) throws IOException {
+
+        byte[] zip = ticketService.descargarTicketsPorEvento(idEvento);
+
+        return ResponseEntity.ok()
+            .contentType(MediaType.parseMediaType("application/zip"))
+            .header(
+                HttpHeaders.CONTENT_DISPOSITION,
+                "attachment; filename=\"tickets-evento-" + idEvento + ".zip\""
+            )
+            .body(zip);
+        }
+    }
