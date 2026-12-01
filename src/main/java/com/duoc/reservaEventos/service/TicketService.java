@@ -13,4 +13,5 @@ public interface TicketService {
     void eliminarTicket(Long id);
     byte[] descargarTicketsPorUsuario(Long idUsuario) throws IOException;
     byte[] descargarTicketsPorEvento(Long idEvento) throws IOException;
+    void subirTicketS3(Long idTicket) throws IOException;
 }

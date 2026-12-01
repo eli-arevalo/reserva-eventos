@@ -93,4 +93,15 @@ public class TicketController {
             )
             .body(zip);
         }
+
+        @PostMapping("/{id}/s3")
+        public ResponseEntity<String> subirTicketS3(
+                @PathVariable Long id) throws IOException {
+
+            ticketService.subirTicketS3(id);
+
+            return ResponseEntity.ok(
+                "Ticket subido correctamente a S3"
+            );
+        }
     }

@@ -50,4 +50,25 @@ public class S3Service {
 
         s3Client.deleteObject(request);
     }
+
+    //subimos el PDF de un ticket específico a S3
+    public String subirTicketPdf(Long idTicket, byte[] pdf) {
+
+        //construimos una clave única para el ticket
+        String key = "tickets/" + idTicket + "/ticket-" + idTicket + ".pdf";
+
+        //peparamos la solicitud a S3
+        PutObjectRequest request = PutObjectRequest.builder()
+                .bucket(bucketName)
+                .key(key)
+                .contentType("application/pdf")
+                .build();
+
+        //subimos el archivo a S3
+        s3Client.putObject(request, RequestBody.fromBytes(pdf));
+
+        //y finalmente la clave para guardarla en Oracle :D
+        return key;
+    }
+
 }

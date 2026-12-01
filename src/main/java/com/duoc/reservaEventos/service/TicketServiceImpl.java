@@ -29,15 +29,18 @@ public class TicketServiceImpl implements TicketService{
     private final ReservaRepository reservaRepository;
     private final TicketRepository ticketRepository;
     private final TicketPdfService ticketPdfService;
+    private final S3Service s3Service;
 
     public TicketServiceImpl(
             TicketRepository ticketRepository,
             ReservaRepository reservaRepository,
-            TicketPdfService ticketPdfService) {
+            TicketPdfService ticketPdfService,
+            S3Service s3Service) {
 
         this.ticketRepository = ticketRepository;
         this.reservaRepository = reservaRepository;
         this.ticketPdfService = ticketPdfService;
+        this.s3Service = s3Service;
     }
 
     @Override//generamos y guardamos el ticket
@@ -151,6 +154,30 @@ public class TicketServiceImpl implements TicketService{
         }
 
         return salida.toByteArray();
+    }
+
+    @Override
+    @Transactional
+    public void subirTicketS3(Long idTicket) throws IOException {
+
+        //bscamos el ticket en Oracle
+        Ticket ticket = ticketRepository.findById(idTicket)
+            .orElseThrow(() -> new ResponseStatusException(
+                HttpStatus.NOT_FOUND,
+                "Ticket no encontrado :C"
+            ));
+
+        //generamos el pdf desde su reserva
+        byte[] pdf = ticketPdfService.generarPdf(ticket.getReserva());
+
+        //subimos el pdf a s3 y recuperamos su clave
+        String claveS3 = s3Service.subirTicketPdf(idTicket, pdf);
+
+        //asociamos la clave s3 con nuestro ticket
+        ticket.setClaveS3(claveS3);
+
+        //actualizams el registro en oracle
+        ticketRepository.save(ticket);
     }
 
 }
