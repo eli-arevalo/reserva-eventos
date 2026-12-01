@@ -10,6 +10,7 @@ import org.springframework.http.ResponseEntity;
 
 import com.duoc.reservaEventos.service.EventoService;
 import com.duoc.reservaEventos.entity.Evento;
+import com.duoc.reservaEventos.dto.EstadisticasEventoDTO;
 
 @RestController 
 @RequestMapping ("/api/eventos")
@@ -42,5 +43,15 @@ public class EventoController {
         } else {
             return ResponseEntity.notFound().build();
         }
+    }
+    //para consultar estadisticas
+    @GetMapping("/{id}/estadisticas")
+    public ResponseEntity<EstadisticasEventoDTO> obtenerEstadisticasEvento(
+            @PathVariable Long id) {
+
+        EstadisticasEventoDTO estadisticas =
+            eventoService.obtenerEstadisticasEvento(id);
+
+        return ResponseEntity.ok(estadisticas);
     }
 }
