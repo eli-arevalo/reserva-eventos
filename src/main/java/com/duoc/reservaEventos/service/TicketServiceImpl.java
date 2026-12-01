@@ -73,5 +73,15 @@ public class TicketServiceImpl implements TicketService{
                 ticket.getClaveS3()
             ));
     }
+    @Override
+    public void eliminarTicket(Long id) {
 
+        Ticket ticket = ticketRepository.findById(id)
+            .orElseThrow(() -> new ResponseStatusException(
+                HttpStatus.NOT_FOUND,
+                "Ticket no encontrado :C"
+            ));
+
+        ticketRepository.delete(ticket);
+    }
 }

@@ -52,4 +52,12 @@ public class TicketController {
             return ResponseEntity.notFound().build();
         }
     }
+    
+    @DeleteMapping("/{id}")
+    public ResponseEntity<Void> eliminarTicket(@PathVariable Long id) {
+
+        ticketService.eliminarTicket(id);
+
+        return ResponseEntity.noContent().build();
+    }
 }

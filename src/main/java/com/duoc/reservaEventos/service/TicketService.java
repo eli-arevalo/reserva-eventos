@@ -9,4 +9,5 @@ public interface TicketService {
     TicketRespuestaDTO generarTicket(TicketRegistroDTO ticketRegistroDTO);
     List<TicketRespuestaDTO> listarTickets();
     Optional<TicketRespuestaDTO> obtenerTicketPorId(Long id);
+    void eliminarTicket(Long id);
 }
