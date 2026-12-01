@@ -19,4 +19,6 @@ public class Ticket {
     @ManyToOne(optional = false)
     @JoinColumn(name = "id_reserva", nullable = false)
     private Reserva reserva; 
+
+    private String detalle;
 }

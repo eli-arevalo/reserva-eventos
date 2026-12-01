@@ -3,6 +3,7 @@ package com.duoc.reservaEventos.controller;
 
 import com.duoc.reservaEventos.dto.TicketRegistroDTO;
 import com.duoc.reservaEventos.dto.TicketRespuestaDTO;
+import com.duoc.reservaEventos.dto.ActualizarDetalleTicketDTO;
 import com.duoc.reservaEventos.service.TicketService;
 
 import java.io.IOException;
@@ -104,4 +105,17 @@ public class TicketController {
                 "Ticket subido correctamente a S3"
             );
         }
+
+
+    @PutMapping("/{id}")
+    public ResponseEntity<TicketRespuestaDTO> actualizarDetalleTicket(
+        @PathVariable Long id,
+        @Valid @RequestBody ActualizarDetalleTicketDTO dto) {
+
+        TicketRespuestaDTO ticketActualizado =
+            ticketService.actualizarDetalleTicket(id, dto.getDetalle());
+
+        return ResponseEntity.ok(ticketActualizado);
+        }
+
     }

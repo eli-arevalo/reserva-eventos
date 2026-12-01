@@ -63,7 +63,8 @@ public class TicketServiceImpl implements TicketService{
         return new TicketRespuestaDTO(
             ticketGuardado.getIdTicket(),
             ticketGuardado.getReserva().getIdReserva(),
-            ticketGuardado.getClaveS3()
+            ticketGuardado.getClaveS3(),
+            ticketGuardado.getDetalle()
         );
     }
 
@@ -76,7 +77,8 @@ public class TicketServiceImpl implements TicketService{
             .map(ticket -> new TicketRespuestaDTO(
                 ticket.getIdTicket(),
                 ticket.getReserva().getIdReserva(),
-                ticket.getClaveS3()
+                ticket.getClaveS3(),
+                ticket.getDetalle()
             ))
             .toList();
     }
@@ -88,7 +90,8 @@ public class TicketServiceImpl implements TicketService{
             .map( ticket -> new TicketRespuestaDTO(
                 ticket.getIdTicket(),
                 ticket.getReserva().getIdReserva(),
-                ticket.getClaveS3()
+                ticket.getClaveS3(),
+                ticket.getDetalle()
             ));
     }
     @Override
@@ -178,6 +181,30 @@ public class TicketServiceImpl implements TicketService{
 
         //actualizams el registro en oracle
         ticketRepository.save(ticket);
+    }
+
+    @Override
+    @Transactional
+    public TicketRespuestaDTO actualizarDetalleTicket(Long id, String detalle) {
+
+        //buscamos el ticket en orace
+        Ticket ticket = ticketRepository.findById(id)
+            .orElseThrow(() -> new ResponseStatusException(
+                HttpStatus.NOT_FOUND,
+                "Ticket no encontrado :C"
+            ));
+
+        ticket.setDetalle(detalle);
+
+        Ticket ticketActualizado = ticketRepository.save(ticket);
+
+        //deevolvemos los datos actualizados
+        return new TicketRespuestaDTO(
+            ticketActualizado.getIdTicket(),
+            ticketActualizado.getReserva().getIdReserva(),
+            ticketActualizado.getClaveS3(),
+            ticketActualizado.getDetalle()
+        );
     }
 
 }

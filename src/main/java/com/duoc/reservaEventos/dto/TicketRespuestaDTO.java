@@ -14,4 +14,5 @@ public class TicketRespuestaDTO {
     private Long idTicket;
     private Long idReserva;
     private String claveS3;
+    private String detalle;
 }
