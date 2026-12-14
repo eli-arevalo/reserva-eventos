@@ -16,4 +16,8 @@ public class ProductorService {
     public void enviarPdf(byte[] pdf) {//recibimos el pdf como un arreglo de bytes y lo enviamos al exchange
         rabbitMQTemplate.convertAndSend("exchange.resumenes-compra", "resumen.compra", pdf);
     }
+
+    public void enviarPdfError(byte[] pdf) {
+        rabbitMQTemplate.convertAndSend("exchange.resumenes-compra", "resumen.compra.error", pdf);
+    }
 }

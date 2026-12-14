@@ -3,6 +3,9 @@ package com.duoc.reservaEventos.controller;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.PostMapping;
+
+import java.net.http.HttpResponse;
+
 import org.springframework.http.ResponseEntity;
 import com.duoc.reservaEventos.service.ConsumidorService;
 
@@ -19,9 +22,13 @@ public class ConsumidorController {
 
     @PostMapping("/recibir-boleta")
     public ResponseEntity<String> recibirPdf(){
-        //recibimos el pdf de la boleta de la reserva
-        consumidorService.recibirPdf();
 
-        return ResponseEntity.ok("PDF recibido de RabbitMQ correctamente ₍ᐢ. .ᐢ₎ ₊˚⊹♡");
+        //comprobamos si se procesó bien el pdf
+        boolean procesado = consumidorService.recibirPdf();
+        
+        if (procesado) {
+            return ResponseEntity.ok("PDF recibido de RabbitMQ correctamente ₍ᐢ. .ᐢ₎ ₊˚⊹♡");
+        }
+        return ResponseEntity.noContent().build();
     }
 }
