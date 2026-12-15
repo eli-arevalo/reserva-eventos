@@ -3,7 +3,7 @@ name: CI-CD reservaEventos
 
 on:
   push:
-    branches: [main]
+    branches: [main, s8-rabbitmq]
 
 permissions:
   contents: read
@@ -88,6 +88,7 @@ jobs:
           docker run -d \
             --name reservaeventos \
             --restart unless-stopped \
+            --network reservaeventos-net \
             --memory=700m \
             -e JAVA_TOOL_OPTIONS="-Xmx384m" \
             --env-file /home/ec2-user/reservaEventos.env \
