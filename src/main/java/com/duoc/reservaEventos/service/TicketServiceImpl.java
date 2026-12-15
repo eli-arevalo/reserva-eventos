@@ -30,20 +30,24 @@ public class TicketServiceImpl implements TicketService{
     private final TicketRepository ticketRepository;
     private final TicketPdfService ticketPdfService;
     private final S3Service s3Service;
+    private final ProductorService productorService;
 
     public TicketServiceImpl(
             TicketRepository ticketRepository,
             ReservaRepository reservaRepository,
             TicketPdfService ticketPdfService,
-            S3Service s3Service) {
+            S3Service s3Service,
+            ProductorService productorService) {
 
         this.ticketRepository = ticketRepository;
         this.reservaRepository = reservaRepository;
         this.ticketPdfService = ticketPdfService;
         this.s3Service = s3Service;
+        this.productorService = productorService;
     }
 
     @Override//generamos y guardamos el ticket
+    @Transactional
     public TicketRespuestaDTO generarTicket(TicketRegistroDTO ticketRegistroDTO){
         
         //primero buscamos la reserva
@@ -58,6 +62,49 @@ public class TicketServiceImpl implements TicketService{
 
         //guardamos el ticket en la bd oracle
         Ticket ticketGuardado =ticketRepository.save(ticket);
+
+        //generamos el PDF del ticket
+        byte[] pdf;
+
+        try {
+            pdf = ticketPdfService.generarPdf(reserva);
+        } catch (IOException e) {
+            throw new ResponseStatusException(
+                HttpStatus.INTERNAL_SERVER_ERROR,
+                "Error al generar el PDF del ticket",
+                e
+            );
+        }
+
+        //subimos el PDF a S3 y lo enviamos a RabbitMQ
+        try {
+
+            String claveS3 = s3Service.subirTicketPdf(
+                ticketGuardado.getIdTicket(), pdf
+            );
+
+            //guardamos la clave del archivo en Oracle
+            ticketGuardado.setClaveS3(claveS3);
+            ticketRepository.save(ticketGuardado);
+
+            //enviamos el PDF a la cola principal
+            productorService.enviarPdf(pdf);
+
+        } catch (RuntimeException e) {
+
+            //intentamos enviar el PDF a la cola de errores
+            try {
+                productorService.enviarPdfError(pdf);
+            } catch (RuntimeException errorCola) {
+                e.addSuppressed(errorCola);
+            }
+
+            throw new ResponseStatusException(
+                HttpStatus.INTERNAL_SERVER_ERROR,
+                "Error al procesar el ticket",
+                e
+            );
+        }
 
         //construimos y devolvemos respuesta
         return new TicketRespuestaDTO(

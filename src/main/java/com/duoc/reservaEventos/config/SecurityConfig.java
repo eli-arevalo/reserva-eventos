@@ -16,17 +16,20 @@ import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.security.oauth2.jwt.JwtValidators;
 import org.springframework.security.oauth2.jwt.JwtClaimValidator;
 import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
+import jakarta.servlet.DispatcherType;
 
 import java.util.Arrays;
 import java.util.List;
 
-@Configuration 
+@Configuration
 public class SecurityConfig {
 
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception{
 
         http.authorizeHttpRequests(auth -> auth
+            .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
+
             .requestMatchers(HttpMethod.GET,
                 "/api/tickets/usuario/*/descargar",
                 "/api/tickets/evento/*/descargar"
@@ -42,7 +45,7 @@ public class SecurityConfig {
             )
         );
         http.sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS));//esto le ordena a spring ecurity que no cree ni use sesiones http, o sea cada peticion con su token
-        http.csrf(csrf -> csrf.disable());//desactivamos csrf, y es seguro debido a que no usamos cookies de sesión y autenticamos con jwt por lo que no somo s vulnerables >:) (a este ataque) 
+        http.csrf(csrf -> csrf.disable());//desactivamos csrf, y es seguro debido a que no usamos cookies de sesión y autenticamos con jwt por lo que no somo s vulnerables >:) (a este ataque)
 
         return http.build();
     }
