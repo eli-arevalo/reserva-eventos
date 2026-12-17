@@ -7,7 +7,7 @@ import org.springframework.security.oauth2.jwt.Jwt;
 
 import com.duocuc.reservaeventos_bff.service.BoletaService;
 
-@RestController 
+@RestController
 @RequestMapping("/api/bff/boletas")
 public class BoletaController {
 
@@ -19,10 +19,10 @@ public class BoletaController {
 
     @PostMapping("/{id}/enviar")
     public ResponseEntity<String> enviarBoleta( @PathVariable Long id, @AuthenticationPrincipal Jwt jwt) {
-       
+    
         return boletaService.enviarBoleta(id, jwt.getTokenValue());
     }
-    
+
     @PostMapping("/recibir")
     public ResponseEntity<String> recibirBoleta(@AuthenticationPrincipal Jwt jwt){
 

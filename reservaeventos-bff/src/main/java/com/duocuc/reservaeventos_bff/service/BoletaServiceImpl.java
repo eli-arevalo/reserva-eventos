@@ -6,7 +6,7 @@ import org.springframework.beans.factory.annotation.Value;
 
 import org.springframework.web.client.RestClient;//restClient nos permiter realizar peticiones http a otra app, en este caso nuestro reservaEventos :D
 
-@Service 
+@Service
 public class BoletaServiceImpl implements BoletaService {
 
     private final RestClient restClient; //primero declaramos un atributo de tipo RestClient, que despues vamos a usar en los metodos de la clase pa realizar las peticiones http
@@ -16,7 +16,7 @@ public class BoletaServiceImpl implements BoletaService {
         this.restClient = RestClient.builder().baseUrl(baseUrl).build();//iniciamos la construccion y configuracion del cliente http :O
     }
 
-    @Override 
+    @Override
     public ResponseEntity<String> enviarBoleta(Long idReserva, String token){
 
         return restClient.post()//aca indicamos que queremos hacer un POST
