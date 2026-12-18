@@ -3,7 +3,7 @@ name: CI-CD reservaEventos
 
 on:
   push:
-    branches: [main, s8-rabbitmq]
+    branches: [main, s8-rabbitmq, s9-eft]
 
 permissions:
   contents: read
@@ -23,7 +23,13 @@ jobs:
           java-version: '21'
           cache: maven
 
-      - name: Compilar y generar JAR
+      - name: Compilar y generar JAR del backend
+        run: |
+          chmod +x mvnw
+          ./mvnw -B package -DskipTests
+
+      - name: Compilar y generar JAR del BFF
+        working-directory: reservaeventos-bff
         run: |
           chmod +x mvnw
           ./mvnw -B package -DskipTests
@@ -37,7 +43,7 @@ jobs:
           username: ${{ vars.DOCKERHUB_USERNAME }}
           password: ${{ secrets.DOCKERHUB_TOKEN }}
 
-      - name: Construir y publicar imagen
+      - name: Construir y publicar imagen del backend
         uses: docker/build-push-action@v7
         with:
           context: .
@@ -45,6 +51,15 @@ jobs:
           tags: |
             ${{ vars.DOCKERHUB_USERNAME }}/reservaeventos:latest
             ${{ vars.DOCKERHUB_USERNAME }}/reservaeventos:${{ github.sha }}
+
+      - name: Construir y publicar imagen del BFF
+        uses: docker/build-push-action@v7
+        with:
+          context: ./reservaeventos-bff
+          push: true
+          tags: |
+            ${{ vars.DOCKERHUB_USERNAME }}/reservaeventos-bff:latest
+            ${{ vars.DOCKERHUB_USERNAME }}/reservaeventos-bff:${{ github.sha }}
 
   deploy:
     name: Desplegar en EC2
@@ -64,24 +79,27 @@ jobs:
           printf '%s\n' "$EC2_KNOWN_HOSTS" > ~/.ssh/known_hosts
           chmod 600 ~/.ssh/known_hosts
 
-      - name: Descargar y desplegar imagen en EC2
+      - name: Descargar y desplegar imagenes en EC2
         env:
           EC2_HOST: ${{ vars.EC2_HOST }}
           IMAGE: ${{ vars.DOCKERHUB_USERNAME }}/reservaeventos:${{ github.sha }}
+          IMAGE_BFF: ${{ vars.DOCKERHUB_USERNAME }}/reservaeventos-bff:${{ github.sha }}
         run: |
           ssh -i ~/.ssh/id_ec2 \
             -o BatchMode=yes \
             -o ConnectTimeout=15 \
             -o StrictHostKeyChecking=yes \
-            ec2-user@"$EC2_HOST" bash -s -- "$IMAGE" <<'REMOTE'
+            ec2-user@"$EC2_HOST" bash -s -- "$IMAGE" "$IMAGE_BFF" <<'REMOTE'
           set -e
 
           IMAGE="$1"
+          IMAGE_BFF="$2"
 
-          echo "Descargando imagen Docker..."
+          echo "Descargando imagenes Docker..."
           docker pull "$IMAGE"
+          docker pull "$IMAGE_BFF"
 
-          echo "Actualizando contenedor..."
+          echo "Actualizando contenedor del backend..."
           docker stop reservaeventos || true
           docker rm reservaeventos || true
 
@@ -98,24 +116,57 @@ jobs:
             -p 8080:8080 \
             "$IMAGE"
 
-          echo "Verificando Spring Boot..."
+          echo "Actualizando contenedor del BFF..."
+          docker stop reservaeventos-bff || true
+          docker rm reservaeventos-bff || true
 
-          for intento in $(seq 1 30); do
-            STATUS=$(curl --silent --output /dev/null \
-              --write-out "%{http_code}" \
-              --max-time 3 \
-              http://127.0.0.1:8080/api/reservas/21 || true)
+          docker run -d \
+            --name reservaeventos-bff \
+            --restart unless-stopped \
+            --network reservaeventos-net \
+            --memory=512m \
+            -e JAVA_TOOL_OPTIONS="-Xmx256m" \
+            -e BACKEND_BASE_URL=http://reservaeventos:8080 \
+            -p 8081:8081 \
+            "$IMAGE_BFF"
 
-            if [ "$STATUS" = "401" ]; then
-              echo "Despliegue exitoso: Spring Security protege el endpoint (HTTP 401)"
-              exit 0
-            fi
+          verificar_aplicacion() {
+            NOMBRE="$1"
+            URL="$2"
+            METODO="$3"
 
-            echo "Intento $intento: HTTP $STATUS"
-            sleep 2
-          done
+            echo "Verificando $NOMBRE..."
 
-          echo "La aplicacion no respondio correctamente"
-          docker logs --tail 50 reservaeventos
-          exit 1
+            for intento in $(seq 1 30); do
+              STATUS=$(curl --silent --output /dev/null \
+                --write-out "%{http_code}" \
+                --max-time 3 \
+                -X "$METODO" \
+                "$URL" || true)
+
+              if [ "$STATUS" = "401" ]; then
+                echo "$NOMBRE responde y protege el endpoint (HTTP 401)"
+                return 0
+              fi
+
+              echo "Intento $intento: HTTP $STATUS"
+              sleep 2
+            done
+
+            echo "$NOMBRE no respondio correctamente"
+            docker ps -a --filter "name=$NOMBRE"
+            return 1
+          }
+
+          verificar_aplicacion \
+            reservaeventos \
+            http://127.0.0.1:8080/api/reservas/21 \
+            GET
+
+          verificar_aplicacion \
+            reservaeventos-bff \
+            http://127.0.0.1:8081/api/bff/boletas/21/enviar \
+            POST
+
+          echo "Despliegue de ambas aplicaciones exitoso"
           REMOTE
